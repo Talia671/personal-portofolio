@@ -1,0 +1,157 @@
+@config "../../tailwind.config.ts";
+@import "tailwindcss";
+
+/* ===========================
+   Base: minimal, don't set body background here
+   =========================== */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* keep body base but DO NOT set background-color here */
+  body {
+    /* base text/line-height etc could go here if you want */
+  }
+}
+
+/* keep font usage (from _layout fonts) */
+body {
+  font-family: var(--font-sans);
+}
+
+/* ===========================
+   Design helpers (site-wide)
+   - site-bg: main gradient background (light/dark aware)
+   - card: shared card style for consistent look
+   - pill: tag badges
+   - hover-lift: subtle hover lift
+   - accent-maroon: utility for maroon accents (light mode)
+   =========================== */
+
+/* site background (very subtle gradient) */
+/* app/globals.css (ganti bagian .site-bg) */
+.site-bg {
+  background: linear-gradient(
+    180deg,
+    rgba(128, 0, 0, 0.35) 0%,
+    /* maroon tegas di atas */ rgba(139, 0, 0, 0.25) 20%,
+    /* transisi */ rgba(180, 40, 40, 0.12) 45%,
+    /* lebih lembut di tengah */ rgba(250, 249, 249, 0.98) 80%,
+    /* nyatu ke putih */ rgba(255, 255, 255, 1) 100% /* putih bersih bawah */
+  );
+  min-height: 100vh;
+  transition: background 0.5s ease;
+  -webkit-transition: background 0.5s ease;
+  -moz-transition: background 0.5s ease;
+  -ms-transition: background 0.5s ease;
+  -o-transition: background 0.5s ease;
+}
+
+/* dark variant */
+html.dark .site-bg,
+:root.dark .site-bg {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 0, 0, 0.95) 0%,
+    rgba(30, 0, 0, 0.55) 30%,
+    rgba(25, 25, 27, 0.92) 100%,
+    rgba(12, 12, 13, 1) 100%
+  );
+}
+
+/* shared card */
+.card {
+  border-radius: 1rem; /* 16px */
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 10px 30px rgba(12, 18, 25, 0.06);
+  padding: 1.25rem;
+}
+
+/* dark card */
+html.dark .card,
+:root.dark .card {
+  background: rgba(20, 20, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+/* pill badge for tags */
+.pill {
+  display: inline-block;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  background: rgba(15, 23, 42, 0.04);
+  color: #374151; /* zinc-700 */
+  border: 1px solid rgba(15, 23, 42, 0.03);
+}
+
+/* dark pill */
+html.dark .pill,
+:root.dark .pill {
+  background: rgba(255, 255, 255, 0.03);
+  color: #d1d5db; /* zinc-300 */
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+/* accent maroon for light mode; use this on titles/buttons when desired */
+.accent-maroon {
+  --maroon: #8b0000; /* change this hex if you prefer a different maroon */
+  color: var(--maroon);
+}
+
+/* subtle hover lift for interactive cards/images */
+.hover-lift {
+  transition: transform 220ms cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 220ms;
+}
+.hover-lift:hover {
+  transform: translateY(-6px);
+  /* slight stronger shadow on hover */
+  box-shadow: 0 14px 40px rgba(12, 18, 25, 0.08);
+}
+
+/* accessibility: respect reduced motion user preference */
+@media (prefers-reduced-motion: reduce) {
+  .hover-lift {
+    transition: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+  }
+}
+
+/* small utilities you may reuse */
+.hero-card-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+
+/* ensure images with object-cover inside aspect wrappers behave nicely */
+.img-cover {
+  object-fit: cover;
+  object-position: center;
+}
+
+/* responsive tweaks (optional) */
+@media (min-width: 1024px) {
+  .card {
+    padding: 1.5rem;
+  }
+}
+
+/* focus outlines for keyboard users */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid rgba(124, 58, 237, 0.18);
+  outline-offset: 3px;
+}
