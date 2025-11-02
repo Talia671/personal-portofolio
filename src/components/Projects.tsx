@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 type Project = {
@@ -48,18 +48,43 @@ export default function ProjectsCarousel(): React.ReactElement {
   const rafId = useRef<number | null>(null);
   const indexRef = useRef(index);
 
+  // client-only flag: detect dark/light on client (avoid using document on server)
+  const [isDark, setIsDark] = useState<boolean | null>(null);
+
   useEffect(() => {
     indexRef.current = index;
   }, [index]);
 
+  useEffect(() => {
+    // run only on client — safe to access document here
+    if (typeof document !== "undefined") {
+      const root = document.documentElement;
+      setIsDark(root.classList.contains("dark"));
+
+      // Optional: observe class changes if you toggle theme dynamically
+      // so dots update automatically when user toggles theme
+      try {
+        const obs = new MutationObserver(() => {
+          setIsDark(root.classList.contains("dark"));
+        });
+        obs.observe(root, { attributes: true, attributeFilter: ["class"] });
+        return () => obs.disconnect();
+      } catch {
+        // if MutationObserver not available, ignore
+      }
+    }
+    // else: server render: keep isDark null (we'll fallback to css colors)
+  }, []);
+
   const getBaseTranslate = (i = indexRef.current) => -i * 100;
 
-  function prev() {
+  const prev = useCallback(() => {
     setIndex((i) => (i - 1 + len) % len);
-  }
-  function next() {
+  }, [len]);
+
+  const next = useCallback(() => {
     setIndex((i) => (i + 1) % len);
-  }
+  }, [len]);
 
   const updateTransform = (valuePercent: number) => {
     const el = trackRef.current;
@@ -159,7 +184,7 @@ export default function ProjectsCarousel(): React.ReactElement {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [prev, next]); // include prev/next to satisfy linter
 
   return (
     <section
@@ -195,36 +220,24 @@ export default function ProjectsCarousel(): React.ReactElement {
                 tabIndex={i === index ? 0 : -1}
               >
                 <div className="w-full max-w-4xl">
-                  {/* IMAGE FRAME: use your .card util + fixed 16:9 ratio */}
-                  <div className="mx-auto w-full">
+                  <div
+                    className={
+                      "relative rounded-2xl overflow-hidden border dark:border-zinc-800 " +
+                      "card hover-lift transition-shadow duration-300"
+                    }
+                  >
                     <div
-                      className={
-                        "relative rounded-2xl overflow-hidden border dark:border-zinc-800 " +
-                        "card hover-lift transition-shadow duration-300"
-                      }
+                      className="relative w-full bg-[rgba(0,0,0,0.02)]"
+                      style={{ paddingTop: "56.25%" }}
                     >
-                      {/* 16:9 via padding-top trick */}
-                      <div
-                        className="relative w-full bg-[rgba(0,0,0,0.02)]"
-                        style={{ paddingTop: "56.25%" }}
-                      >
-                        {p.link ? (
-                          <a
-                            href={p.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`${p.title} - buka di tab baru`}
-                            className="absolute inset-0 block"
-                          >
-                            <Image
-                              src={p.image}
-                              alt={p.alt ?? p.title}
-                              fill
-                              sizes="(max-width: 768px) 600px, 1200px"
-                              className="object-cover img-cover"
-                            />
-                          </a>
-                        ) : (
+                      {p.link ? (
+                        <a
+                          href={p.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`${p.title} - buka di tab baru`}
+                          className="absolute inset-0 block"
+                        >
                           <Image
                             src={p.image}
                             alt={p.alt ?? p.title}
@@ -232,12 +245,19 @@ export default function ProjectsCarousel(): React.ReactElement {
                             sizes="(max-width: 768px) 600px, 1200px"
                             className="object-cover img-cover"
                           />
-                        )}
-                      </div>
+                        </a>
+                      ) : (
+                        <Image
+                          src={p.image}
+                          alt={p.alt ?? p.title}
+                          fill
+                          sizes="(max-width: 768px) 600px, 1200px"
+                          className="object-cover img-cover"
+                        />
+                      )}
                     </div>
                   </div>
 
-                  {/* Title & description */}
                   <div className="mt-6 text-center px-4 md:px-12">
                     {p.link ? (
                       <a
@@ -247,8 +267,8 @@ export default function ProjectsCarousel(): React.ReactElement {
                         className="inline-block"
                         aria-label={`${p.title} - buka di tab baru`}
                       >
-                        <h4 className="text-lg md:text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2 hover:underline accent-maroon:">
-                          <span className="dark:text-zinc-100">{p.title}</span>
+                        <h4 className="text-lg md:text-xl font-semibold text-zinc-900 dark:text-zinc-100 mb-2 hover:underline">
+                          {p.title}
                         </h4>
                       </a>
                     ) : (
@@ -331,6 +351,28 @@ export default function ProjectsCarousel(): React.ReactElement {
         <div className="flex justify-center gap-3 mt-6">
           {PROJECTS.map((_, i) => {
             const active = i === index;
+
+            // Choose background via state (client-only) OR fallback to CSS-friendly classes.
+            const bg = (() => {
+              if (isDark === null) {
+                // server render / initial hydrate: rely on CSS classes (Tailwind)
+                return undefined;
+              }
+              return active
+                ? isDark
+                  ? "#e5e7eb"
+                  : "#8b0000"
+                : isDark
+                ? "#4b5563"
+                : "#d1d5db";
+            })();
+
+            const classNames =
+              "w-3 h-3 md:w-3.5 md:h-3.5 rounded-full transition-colors focus:outline-none " +
+              (active
+                ? "bg-zinc-800 dark:bg-zinc-100"
+                : "bg-zinc-300 dark:bg-zinc-700");
+
             return (
               <button
                 key={i}
@@ -338,17 +380,8 @@ export default function ProjectsCarousel(): React.ReactElement {
                 onClick={() => setIndex(i)}
                 aria-label={`Go to project ${i + 1}`}
                 aria-current={active ? "true" : undefined}
-                className={`w-3 h-3 md:w-3.5 md:h-3.5 rounded-full transition-colors focus:outline-none`}
-                style={{
-                  backgroundColor: active
-                    ? // light mode maroon, dark mode near-white:
-                      document?.documentElement?.classList?.contains("dark")
-                      ? "#e5e7eb"
-                      : "#8b0000"
-                    : document?.documentElement?.classList?.contains("dark")
-                    ? "#4b5563"
-                    : "#d1d5db",
-                }}
+                className={classNames}
+                style={bg ? { backgroundColor: bg } : undefined}
               />
             );
           })}
